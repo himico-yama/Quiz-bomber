@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QUIZ BOMBER | 問題集</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        background: radial-gradient(circle at top, #0ea5e9 0%, #0f172a 50%, #020617 100%);
+        color: #f8fafc;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        text-align: center;
+        padding: 32px 16px 12px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        letter-spacing: 0.2em;
+      }
+      header p {
+        margin: 12px auto 0;
+        max-width: 640px;
+        line-height: 1.6;
+        color: #cbd5f5;
+      }
+      main {
+        flex: 1;
+        width: min(1100px, 100%);
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .actions a,
+      .actions button {
+        padding: 10px 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(15, 23, 42, 0.75);
+        color: #f8fafc;
+        font-weight: 600;
+        text-decoration: none;
+        letter-spacing: 0.08em;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+      .filters {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+      }
+      .filters input,
+      .filters select {
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.85);
+        color: inherit;
+        padding: 12px 14px;
+      }
+      .deck-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .deck-card {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        padding: 12px 16px;
+        background: rgba(15, 23, 42, 0.92);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      }
+      .deck-card.drag-over {
+        border-color: rgba(248, 250, 252, 0.75);
+      }
+      .deck-title {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .deck-title strong {
+        font-size: 1rem;
+        letter-spacing: 0.05em;
+      }
+      .drag-handle {
+        font-size: 1.2rem;
+        color: #94a3b8;
+        cursor: grab;
+        user-select: none;
+        display: flex;
+        align-items: center;
+      }
+      .drag-handle:active {
+        cursor: grabbing;
+      }
+      .deck-meta {
+        font-size: 0.8rem;
+        color: #94a3b8;
+      }
+      .deck-controls {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .deck-controls button,
+      .deck-controls a {
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(2, 6, 23, 0.6);
+        color: #f8fafc;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .empty {
+        margin-top: 20px;
+        text-align: center;
+        color: #cbd5f5;
+      }
+      footer {
+        text-align: center;
+        padding: 16px;
+        font-size: 0.9rem;
+        color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>問題集</h1>
+      <p>保存済み・インポート済みの全てのセットをここで確認できます。タイトルにカーソルを合わせると編集画面に移動できます。</p>
+    </header>
+    <main>
+      <div class="actions">
+        <a href="index.html">← ホーム</a>
+        <a href="create.html">問題を作成する</a>
+        <button type="button" id="refresh-button">再読み込み</button>
+      </div>
+      <div class="filters">
+        <input type="search" id="search-input" placeholder="タイトルで検索" />
+        <select id="format-select">
+          <option value="all">全ての形式</option>
+          <option value="image">画像のみ</option>
+          <option value="text">文章のみ</option>
+        </select>
+        <select id="sort-select">
+          <option value="custom">現在の順番</option>
+          <option value="newest">更新が新しい順</option>
+          <option value="oldest">更新が古い順</option>
+          <option value="title">タイトル A→Z</option>
+        </select>
+      </div>
+      <section class="deck-list" id="deck-list"></section>
+      <p class="empty" id="empty-state" hidden>問題が見つかりません。作成またはインポートを行ってください。</p>
+    </main>
+    <footer>© QUIZ BOMBER</footer>
+    <script>
+      const DECK_STORE_KEY = "quizBomberDeckStore";
+      const LEGACY_KEY = "quizBomberDeck";
+      const ORDER_KEY = "quizBomberDeckOrder";
+
+      const deckList = document.getElementById("deck-list");
+      const emptyState = document.getElementById("empty-state");
+      const searchInput = document.getElementById("search-input");
+      const formatSelect = document.getElementById("format-select");
+      const sortSelect = document.getElementById("sort-select");
+      const refreshButton = document.getElementById("refresh-button");
+
+      const loadStore = () => {
+        try {
+          const raw = localStorage.getItem(DECK_STORE_KEY);
+          if (!raw) return { image: [], text: [] };
+          const parsed = JSON.parse(raw);
+          return {
+            image: Array.isArray(parsed.image) ? parsed.image : [],
+            text: Array.isArray(parsed.text) ? parsed.text : [],
+          };
+        } catch (error) {
+          return { image: [], text: [] };
+        }
+      };
+
+      const loadLegacy = () => {
+        try {
+          const raw = localStorage.getItem(LEGACY_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (error) {
+          return null;
+        }
+      };
+
+      const normalizeEntry = (deck, format, fallbackId) => {
+        const title = (deck?.meta?.title || "").trim();
+        const slots = Array.isArray(deck?.slots) ? deck.slots.length : 0;
+        return {
+          id: deck.id || fallbackId || `${format}_${Math.random().toString(36).slice(2)}`,
+          title: title || "無題セット",
+          format: format === "text" ? "text" : "image",
+          count: slots,
+          updatedAt: deck?.updatedAt || new Date().toISOString(),
+        };
+      };
+
+      const loadEntries = () => {
+        const store = loadStore();
+        const entries = [
+        ...(store.image || []).map((deck) => normalizeEntry(deck, "image")),
+        ...(store.text || []).map((deck) => normalizeEntry(deck, "text")),
+      ];
+      const legacy = loadLegacy();
+      if (legacy) {
+        entries.push(normalizeEntry(legacy, legacy.format === "text" ? "text" : "image", "legacyDeck"));
+      }
+      return entries;
+    };
+
+      const loadOrder = () => {
+        try {
+          const raw = localStorage.getItem(ORDER_KEY);
+          const list = JSON.parse(raw);
+          return Array.isArray(list) ? list : [];
+        } catch (error) {
+          return [];
+        }
+      };
+
+      const persistOrder = () => {
+        localStorage.setItem(ORDER_KEY, JSON.stringify(entryOrder));
+      };
+
+      const buildInitialOrder = (entries) => {
+        const saved = loadOrder();
+        const ids = entries.map((entry) => entry.id);
+        const normalized = saved.filter((id) => ids.includes(id));
+        ids.forEach((id) => {
+          if (!normalized.includes(id)) normalized.push(id);
+        });
+        return normalized;
+      };
+
+      let entries = loadEntries();
+      let entryMap = new Map(entries.map((entry) => [entry.id, entry]));
+      let entryOrder = buildInitialOrder(entries);
+      let draggingId = null;
+
+      const rebuildEntryMap = () => {
+        entryMap = new Map(entries.map((entry) => [entry.id, entry]));
+      };
+
+      const orderedEntries = () => entryOrder.map((id) => entryMap.get(id)).filter(Boolean);
+
+      const applyFilters = () => {
+        const query = searchInput.value.trim().toLowerCase();
+        const format = formatSelect.value;
+        const filtered = orderedEntries().filter((entry) => {
+          if (format !== "all" && entry.format !== format) return false;
+          if (query && !entry.title.toLowerCase().includes(query)) return false;
+          return true;
+        });
+        render(filtered);
+      };
+
+      const render = (data) => {
+        deckList.innerHTML = "";
+        if (!data.length) {
+          emptyState.hidden = false;
+          return;
+        }
+        emptyState.hidden = true;
+        data.forEach((entry) => {
+          const card = document.createElement("article");
+          card.className = "deck-card";
+          card.dataset.id = entry.id;
+          const handle = document.createElement("span");
+          handle.className = "drag-handle";
+          handle.textContent = "⋮⋮";
+          handle.draggable = true;
+          handle.addEventListener("dragstart", (event) => {
+            draggingId = entry.id;
+            event.dataTransfer.effectAllowed = "move";
+            card.classList.add("dragging");
+          });
+          handle.addEventListener("dragend", () => {
+            draggingId = null;
+            card.classList.remove("dragging");
+            deckList.querySelectorAll(".deck-card").forEach((node) => node.classList.remove("drag-over"));
+          });
+          const titleWrap = document.createElement("div");
+          titleWrap.className = "deck-title";
+          const title = document.createElement("strong");
+          title.textContent = entry.title;
+          const meta = document.createElement("span");
+          meta.className = "deck-meta";
+          meta.textContent = `${entry.format === "text" ? "文章" : "画像"} / ${entry.count}問`;
+          titleWrap.appendChild(title);
+          titleWrap.appendChild(meta);
+          const controls = document.createElement("div");
+          controls.className = "deck-controls";
+          const up = document.createElement("button");
+          up.type = "button";
+          up.dataset.move = "up";
+          up.textContent = "↑";
+          const down = document.createElement("button");
+          down.type = "button";
+          down.dataset.move = "down";
+          down.textContent = "↓";
+          const edit = document.createElement("button");
+          edit.type = "button";
+          edit.dataset.action = "edit";
+          edit.textContent = "編集";
+          controls.appendChild(up);
+          controls.appendChild(down);
+          controls.appendChild(edit);
+          card.appendChild(handle);
+          card.appendChild(titleWrap);
+          card.appendChild(controls);
+          card.addEventListener("dragover", (event) => {
+            if (!draggingId || draggingId === entry.id) return;
+            event.preventDefault();
+            card.classList.add("drag-over");
+          });
+          card.addEventListener("dragleave", () => {
+            card.classList.remove("drag-over");
+          });
+          card.addEventListener("drop", (event) => {
+            if (!draggingId || draggingId === entry.id) return;
+            event.preventDefault();
+            card.classList.remove("drag-over");
+            moveEntryBefore(draggingId, entry.id, event.offsetY / card.offsetHeight);
+          });
+          deckList.appendChild(card);
+        });
+      };
+
+      const moveEntryBefore = (id, targetId, ratio = 0.5) => {
+        const currentIndex = entryOrder.indexOf(id);
+        if (currentIndex === -1) return;
+        entryOrder.splice(currentIndex, 1);
+        let targetIndex = entryOrder.indexOf(targetId);
+        if (targetIndex === -1) targetIndex = entryOrder.length;
+        let insertIndex = ratio > 0.5 ? targetIndex + 1 : targetIndex;
+        insertIndex = Math.max(0, Math.min(entryOrder.length, insertIndex));
+        entryOrder.splice(insertIndex, 0, id);
+        persistOrder();
+        applyFilters();
+      };
+
+      const moveEntry = (id, direction) => {
+        const index = entryOrder.indexOf(id);
+        if (index === -1) return;
+        const target = index + direction;
+        if (target < 0 || target >= entryOrder.length) return;
+        const temp = entryOrder[index];
+        entryOrder[index] = entryOrder[target];
+        entryOrder[target] = temp;
+        persistOrder();
+        applyFilters();
+      };
+
+      const applySortMode = (mode) => {
+        let sorted = entries.slice();
+        switch (mode) {
+          case "newest":
+            sorted.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+            break;
+          case "oldest":
+            sorted.sort((a, b) => new Date(a.updatedAt) - new Date(b.updatedAt));
+            break;
+          case "title":
+            sorted.sort((a, b) => a.title.localeCompare(b.title, "ja"));
+            break;
+          default:
+            return;
+        }
+        entryOrder = sorted.map((entry) => entry.id);
+        persistOrder();
+      };
+
+      const refreshEntries = () => {
+        entries = loadEntries();
+        rebuildEntryMap();
+        entryOrder = buildInitialOrder(entries);
+        persistOrder();
+        applyFilters();
+      };
+
+      searchInput.addEventListener("input", applyFilters);
+      formatSelect.addEventListener("change", applyFilters);
+      sortSelect.addEventListener("change", () => {
+        const mode = sortSelect.value;
+        if (mode === "custom") return;
+        applySortMode(mode);
+        sortSelect.value = "custom";
+        applyFilters();
+      });
+      refreshButton.addEventListener("click", refreshEntries);
+
+      deckList.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) {
+          const card = event.target.closest(".deck-card");
+          if (card) window.location.href = "create.html";
+          return;
+        }
+        const card = button.closest(".deck-card");
+        if (!card) return;
+        const id = card.dataset.id;
+        if (button.dataset.move === "up") {
+          moveEntry(id, -1);
+        } else if (button.dataset.move === "down") {
+          moveEntry(id, 1);
+        } else if (button.dataset.action === "edit") {
+          window.location.href = "create.html";
+        }
+      });
+
+      applyFilters();
+    </script>
+  </body>
+</html>

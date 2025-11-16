@@ -1,0 +1,62 @@
+{
+  "format": "text",
+  "meta": {
+    "title": "魚漢字クイズ",
+    "description": "これらの魚ヘンのつく漢字の読み方を答えよ",
+    "timeLimit": 60
+  },
+  "slots": [
+    {
+      "image": "",
+      "prompt": "鰯",
+      "answer": "イワシ"
+    },
+    {
+      "image": "",
+      "prompt": "鮎",
+      "answer": "アユ"
+    },
+    {
+      "image": "",
+      "prompt": "鯛",
+      "answer": "タイ"
+    },
+    {
+      "image": "",
+      "prompt": "鯰",
+      "answer": "ナマズ"
+    },
+    {
+      "image": "",
+      "prompt": "鯉",
+      "answer": "コイ"
+    },
+    {
+      "image": "",
+      "prompt": "鱸",
+      "answer": "スズキ"
+    },
+    {
+      "image": "",
+      "prompt": "鱚",
+      "answer": "キス"
+    },
+    {
+      "image": "",
+      "prompt": "鰹",
+      "answer": "カツオ"
+    },
+    {
+      "image": "",
+      "prompt": "鱈",
+      "answer": "タラ"
+    },
+    {
+      "image": "",
+      "prompt": "鮭",
+      "answer": "サケ"
+    }
+  ],
+  "updatedAt": "2025-11-14T13:18:06.759Z",
+  "mode": "published"
+}

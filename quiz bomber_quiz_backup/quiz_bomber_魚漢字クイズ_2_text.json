@@ -1,0 +1,62 @@
+{
+  "format": "text",
+  "meta": {
+    "title": "魚クイズ",
+    "description": "この魚の名前を答えよ",
+    "timeLimit": 60
+  },
+  "slots": [
+    {
+      "image": "",
+      "prompt": "秋刀魚",
+      "answer": "サンマ"
+    },
+    {
+      "image": "",
+      "prompt": "穴子",
+      "answer": "アナゴ"
+    },
+    {
+      "image": "",
+      "prompt": "狆穴子",
+      "answer": "チンアナゴ"
+    },
+    {
+      "image": "",
+      "prompt": "河豚",
+      "answer": "フグ"
+    },
+    {
+      "image": "",
+      "prompt": "鮟鱇",
+      "answer": "アンコウ"
+    },
+    {
+      "image": "",
+      "prompt": "虎魚",
+      "answer": "オコゼ"
+    },
+    {
+      "image": "",
+      "prompt": "魚虎",
+      "answer": "ハリセンボン"
+    },
+    {
+      "image": "",
+      "prompt": "目撥",
+      "answer": "メバチ"
+    },
+    {
+      "image": "",
+      "prompt": "旗魚",
+      "answer": "カジキ"
+    },
+    {
+      "image": "",
+      "prompt": "間八",
+      "answer": "カンパチ"
+    }
+  ],
+  "updatedAt": "2025-11-14T13:34:26.985Z",
+  "mode": "published"
+}

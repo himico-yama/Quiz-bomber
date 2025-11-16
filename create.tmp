@@ -1,0 +1,754 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QUIZ BOMBER | 問題作成</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        background: radial-gradient(circle at top, #0ea5e9 0%, #0f172a 50%, #020617 100%);
+        color: #f8fafc;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        text-align: center;
+        padding: 28px 16px 12px;
+      }
+      header h1 {
+        margin: 0;
+        letter-spacing: 0.18em;
+        font-size: clamp(1.9rem, 4vw, 2.8rem);
+      }
+      header a {
+        display: inline-flex;
+        margin-top: 12px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        text-decoration: none;
+        font-size: 0.9rem;
+        letter-spacing: 0.05em;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        color: #e2e8f0;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 24px 16px 48px;
+      }
+      .builder {
+        width: 100%;
+        max-width: 1080px;
+        background: rgba(15, 23, 42, 0.94);
+        border-radius: 32px;
+        padding: 32px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(96, 165, 250, 0.15);
+      }
+      .builder-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .builder h2 {
+        margin: 0;
+        font-size: 1.6rem;
+        letter-spacing: 0.08em;
+      }
+      .format-toggle {
+        display: inline-flex;
+        background: rgba(15, 23, 42, 0.6);
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        overflow: hidden;
+      }
+      .format-toggle button {
+        border: none;
+        padding: 10px 20px;
+        background: transparent;
+        color: #e2e8f0;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      .format-toggle button.active {
+        background: linear-gradient(120deg, #38bdf8, #818cf8);
+        color: #0f172a;
+      }
+      .meta {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+      }
+      .meta-field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .meta-field input,
+      .meta-field textarea {
+        border-radius: 12px;
+        border: 1px solid #475569;
+        background: rgba(15, 23, 42, 0.7);
+        color: inherit;
+        padding: 12px 14px;
+        font-size: 1rem;
+      }
+      .meta-field textarea { min-height: 96px; resize: vertical; }
+      .meta-field input:focus,
+      .meta-field textarea:focus {
+        outline: none;
+        border-color: #38bdf8;
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      }
+      .meta-hint { margin: 0; font-size: 0.85rem; color: #94a3b8; }
+      .grid {
+        margin-top: 24px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 18px;
+      }
+      .slot {
+        border-radius: 20px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        padding: 18px;
+        background: rgba(15, 23, 42, 0.75);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 260px;
+      }
+      .slot-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+      }
+      .key-hint {
+        font-size: 0.85rem;
+        color: #94a3b8;
+      }
+      .preview,
+      .text-editor {
+        position: relative;
+        border-radius: 16px;
+        min-height: 140px;
+        overflow: hidden;
+        border: 1px dashed rgba(148, 163, 184, 0.4);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: rgba(15, 23, 42, 0.5);
+      }
+      .preview img {
+        max-width: 100%;
+        max-height: 160px;
+        display: none;
+        object-fit: cover;
+      }
+      .preview .placeholder,
+      .text-editor[data-empty="true"]::before {
+        text-align: center;
+        color: #94a3b8;
+        font-size: 0.9rem;
+        padding: 8px;
+      }
+      .text-editor { padding: 12px; }
+      .text-editor div {
+        width: 100%;
+        min-height: 120px;
+        outline: none;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-size: 40px;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.2;
+        white-space: pre-wrap;
+      }
+      .text-editor div:empty::before { content: attr(data-placeholder); color: #64748b; font-size: 1rem; }
+      label { display: block; font-weight: 600; margin-bottom: 6px; }
+      .title-input,
+      .image-input,
+      .answer-input {
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid #475569;
+        background: rgba(15, 23, 42, 0.7);
+        color: inherit;
+        padding: 10px 14px;
+        font-size: 0.95rem;
+      }
+      .font-controls { display: flex; flex-direction: column; gap: 8px; }
+      .font-modes { display: flex; gap: 12px; flex-wrap: wrap; }
+      .font-modes label { margin: 0; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; cursor: pointer; }
+      .font-modes input { accent-color: #38bdf8; }
+      .slider-row { display: flex; align-items: center; gap: 10px; }
+      .slider-row.disabled { opacity: 0.4; }
+      .font-slider {
+        flex: 1;
+        appearance: none;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.4);
+      }
+      .font-size-display { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+      .slot-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: auto;
+      }
+      .slot-actions button {
+        flex: 1 1 calc(50% - 5px);
+        padding: 10px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        font-size: 0.9rem;
+        letter-spacing: 0.04em;
+      }
+      .actions {
+        margin-top: 28px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      .actions button {
+        flex: 1 1 220px;
+        padding: 16px 18px;
+        border-radius: 16px;
+        border: none;
+        font-weight: 600;
+        font-size: 1rem;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+      }
+      .secondary { background: rgba(248, 250, 252, 0.85); color: #0f172a; }
+      .primary {
+        background: linear-gradient(120deg, #fcd34d, #f97316);
+        color: #0f172a;
+        box-shadow: 0 12px 24px rgba(249, 115, 22, 0.35);
+      }
+      .status {
+        margin-top: 18px;
+        padding: 14px 16px;
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.55);
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        font-size: 0.95rem;
+        color: #cbd5f5;
+      }
+      .status[data-level="success"] {
+        border-color: rgba(16, 185, 129, 0.7);
+        background: rgba(16, 185, 129, 0.1);
+        color: #bbf7d0;
+      }
+      .status[data-level="error"] {
+        border-color: rgba(248, 113, 113, 0.7);
+        background: rgba(239, 68, 68, 0.1);
+        color: #fecaca;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>QUIZ BOMBER</h1>
+      <a href="index.html">← タイトルに戻る</a>
+    </header>
+    <main>
+      <section class="builder">
+        <div class="builder-head">
+          <h2>問題作成（最大 10 問）</h2>
+          <div class="format-toggle" role="group" aria-label="問題タイプ">
+            <button type="button" data-format="image" class="active">画像タイプ</button>
+            <button type="button" data-format="text">文章タイプ</button>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="meta-field">
+            <label for="meta-title">問題タイトル</label>
+            <input id="meta-title" type="text" placeholder="例：フルーツ爆弾クイズ" />
+          </div>
+          <div class="meta-field">
+            <label for="meta-description">説明文</label>
+            <textarea id="meta-description" placeholder="例：表示された写真の名称を答えてください。"></textarea>
+          </div>
+          <div class="meta-field">
+            <label for="meta-time">制限時間（秒）</label>
+            <input type="number" id="meta-time" min="10" max="600" step="5" value="60" />
+            <p class="meta-hint">導火線 60 カウントで割った時間が 1 カウントの速さになります。</p>
+          </div>
+        </div>
+        <div class="grid" id="slot-grid"></div>
+        <div class="actions">
+          <button class="secondary" type="button" id="save-draft">下書きを保存</button>
+          <button class="primary" type="button" id="register-game">ゲーム用に登録</button>
+        </div>
+        <div class="status" id="builder-status">未保存です。入力が終わったら保存してください。</div>
+      </section>
+    </main>
+    <template id="image-slot-template">
+      <div class="slot image-slot">
+        <div class="slot-head">
+          <span class="slot-label"></span>
+          <span class="key-hint"></span>
+        </div>
+        <input class="title-input" type="text" placeholder="この問題のタイトル" />
+        <div class="preview" tabindex="0">
+          <img alt="" />
+          <span class="placeholder">画像を貼り付け / ドロップ / URL 入力</span>
+        </div>
+        <label class="sr-only"></label>
+        <input class="image-input" type="url" inputmode="url" placeholder="画像 URL を貼り付け" />
+        <textarea class="answer-input" rows="2" placeholder="回答（名称）を入力"></textarea>
+        <div class="slot-actions">
+          <button type="button" data-action="paste">クリップボードから貼り付け</button>
+          <button type="button" data-action="clear">クリア</button>
+        </div>
+      </div>
+    </template>
+
+    <template id="text-slot-template">
+      <div class="slot text-slot">
+        <div class="slot-head">
+          <span class="slot-label"></span>
+          <span class="key-hint"></span>
+        </div>
+        <input class="title-input" type="text" placeholder="この問題のタイトル" />
+        <div class="text-editor">
+          <div class="prompt-editor" contenteditable="true" data-placeholder="問題文を入力"></div>
+        </div>
+        <div class="font-controls">
+          <div class="font-modes">
+            <label><input type="radio" value="auto" /> 自動調整</label>
+            <label><input type="radio" value="manual" /> 手動</label>
+          </div>
+          <div class="slider-row">
+            <input type="range" min="18" max="64" value="40" class="font-slider" />
+            <span class="font-size-display">40px</span>
+          </div>
+        </div>
+        <textarea class="answer-input" rows="2" placeholder="回答（名称）を入力"></textarea>
+        <div class="slot-actions">
+          <button type="button" data-action="clear">クリア</button>
+        </div>
+      </div>
+    </template>
+    <script>
+      const STORAGE_KEY = "quizBomberDeck";
+      const SLOT_COUNT = 10;
+      const MIN_TIME_LIMIT = 10;
+      const MAX_TIME_LIMIT = 600;
+
+      const formatButtons = document.querySelectorAll("[data-format]");
+      const grid = document.getElementById("slot-grid");
+      const imageTemplate = document.getElementById("image-slot-template");
+      const textTemplate = document.getElementById("text-slot-template");
+      const statusBox = document.getElementById("builder-status");
+      const metaTitleInput = document.getElementById("meta-title");
+      const metaDescriptionInput = document.getElementById("meta-description");
+      const metaTimeInput = document.getElementById("meta-time");
+      const saveDraftBtn = document.getElementById("save-draft");
+      const registerBtn = document.getElementById("register-game");
+
+      const defaultMeta = () => ({ title: "", description: "", timeLimit: 60 });
+      const defaultSlot = () => ({ title: "", image: "", prompt: "", answer: "", fontMode: "auto", fontSize: 40 });
+
+      const state = {
+        format: "image",
+        meta: defaultMeta(),
+        slots: Array.from({ length: SLOT_COUNT }, () => defaultSlot()),
+      };
+
+      let suppressDirty = false;
+      let dirtyTimer = null;
+
+      const showStatus = (message, level = "info") => {
+        statusBox.textContent = message;
+        statusBox.dataset.level = level;
+      };
+
+      const touch = () => {
+        if (suppressDirty) return;
+        if (dirtyTimer) clearTimeout(dirtyTimer);
+        dirtyTimer = setTimeout(() => {
+          showStatus("未保存の変更があります。", "info");
+        }, 200);
+      };
+
+      const clampTimeLimit = (value) => {
+        const num = Number(value);
+        if (!Number.isFinite(num)) return state.meta.timeLimit;
+        return Math.min(MAX_TIME_LIMIT, Math.max(MIN_TIME_LIMIT, num));
+      };
+
+      metaTitleInput.addEventListener("input", (event) => {
+        state.meta.title = event.target.value;
+        touch();
+      });
+      metaDescriptionInput.addEventListener("input", (event) => {
+        state.meta.description = event.target.value;
+        touch();
+      });
+      metaTimeInput.addEventListener("input", (event) => {
+        if (event.target.value === "") return;
+        state.meta.timeLimit = clampTimeLimit(event.target.value);
+        metaTimeInput.value = state.meta.timeLimit;
+        touch();
+      });
+
+      const computeAutoFontSize = (text) => {
+        const length = text.replace(/\s/g, "").length;
+        if (length <= 10) return 48;
+        if (length <= 30) return 36;
+        if (length <= 60) return 30;
+        if (length <= 100) return 24;
+        return 20;
+      };
+
+      const buildImageSlot = (index, slotData) => {
+        const clone = imageTemplate.content.firstElementChild.cloneNode(true);
+        const label = clone.querySelector(".slot-label");
+        const keyHint = clone.querySelector(".key-hint");
+        const titleInput = clone.querySelector(".title-input");
+        const preview = clone.querySelector(".preview");
+        const img = clone.querySelector("img");
+        const placeholder = clone.querySelector(".placeholder");
+        const imageInput = clone.querySelector(".image-input");
+        const answerInput = clone.querySelector(".answer-input");
+        const pasteBtn = clone.querySelector('[data-action="paste"]');
+        const clearBtn = clone.querySelector('[data-action="clear"]');
+        const srLabel = clone.querySelector(".sr-only");
+        const slotNumber = index + 1;
+
+        label.textContent = `スロット ${slotNumber}`;
+        keyHint.textContent = `キー: ${slotNumber}`;
+        srLabel.setAttribute("for", imageInput.id);
+
+        const applyImage = (src, silent) => {
+          state.slots[index].image = src;
+          if (src) {
+            img.src = src;
+            img.style.display = "block";
+            placeholder.style.display = "none";
+          } else {
+            img.removeAttribute("src");
+            img.style.display = "none";
+            placeholder.style.display = "block";
+          }
+          if (!silent) touch();
+        };
+
+        titleInput.value = slotData.title || "";
+        imageInput.value = slotData.image || "";
+        answerInput.value = slotData.answer || "";
+        applyImage(slotData.image || "", true);
+
+        titleInput.addEventListener("input", (event) => {
+          state.slots[index].title = event.target.value;
+          touch();
+        });
+        imageInput.addEventListener("input", (event) => applyImage(event.target.value.trim()));
+        answerInput.addEventListener("input", (event) => {
+          state.slots[index].answer = event.target.value;
+          touch();
+        });
+
+        const handleImagePaste = (event) => {
+          if (!event.clipboardData) return;
+          const items = event.clipboardData.items || [];
+          for (const item of items) {
+            if (item.type && item.type.startsWith("image/")) {
+              event.preventDefault();
+              const reader = new FileReader();
+              reader.onload = () => {
+                imageInput.value = reader.result;
+                applyImage(reader.result);
+                showStatus(`スロット ${slotNumber} に画像を貼り付けました。`, "success");
+              };
+              reader.readAsDataURL(item.getAsFile());
+              return;
+            }
+          }
+          const text = event.clipboardData.getData("text");
+          if (text) {
+            event.preventDefault();
+            imageInput.value = text.trim();
+            applyImage(text.trim());
+            showStatus(`スロット ${slotNumber} に URL を貼り付けました。`, "success");
+          }
+        };
+
+        preview.addEventListener("paste", handleImagePaste);
+        imageInput.addEventListener("paste", handleImagePaste);
+        preview.addEventListener("dragover", (event) => event.preventDefault());
+        preview.addEventListener("drop", (event) => {
+          event.preventDefault();
+          const file = event.dataTransfer.files?.[0];
+          if (!file || !file.type.startsWith("image/")) {
+            showStatus("画像ファイルを選択してください。", "error");
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            imageInput.value = reader.result;
+            applyImage(reader.result);
+            showStatus(`スロット ${slotNumber} に画像を追加しました。`, "success");
+          };
+          reader.readAsDataURL(file);
+        });
+
+        pasteBtn.addEventListener("click", async () => {
+          if (navigator.clipboard?.read) {
+            try {
+              const items = await navigator.clipboard.read();
+              for (const item of items) {
+                const type = item.types.find((t) => t.startsWith("image/"));
+                if (type) {
+                  const blob = await item.getType(type);
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    imageInput.value = reader.result;
+                    applyImage(reader.result);
+                    showStatus(`スロット ${slotNumber} に画像を貼り付けました。`, "success");
+                  };
+                  reader.readAsDataURL(blob);
+                  return;
+                }
+              }
+            } catch (error) {}
+          }
+          if (navigator.clipboard?.readText) {
+            try {
+              const text = await navigator.clipboard.readText();
+              if (text) {
+                imageInput.value = text.trim();
+                applyImage(text.trim());
+                showStatus(`スロット ${slotNumber} に URL を貼り付けました。`, "success");
+                return;
+              }
+            } catch (error) {
+              showStatus("クリップボードの読み取りが拒否されました。", "error");
+              return;
+            }
+          }
+          showStatus("クリップボードから読み取れません。Ctrl+V を使用してください。", "error");
+        });
+
+        clearBtn.addEventListener("click", () => {
+          titleInput.value = "";
+          imageInput.value = "";
+          answerInput.value = "";
+          state.slots[index] = defaultSlot();
+          applyImage("", true);
+          touch();
+          showStatus(`スロット ${slotNumber} をクリアしました。`, "info");
+        });
+
+        return clone;
+      };
+
+      const buildTextSlot = (index, slotData) => {
+        const clone = textTemplate.content.firstElementChild.cloneNode(true);
+        const label = clone.querySelector(".slot-label");
+        const keyHint = clone.querySelector(".key-hint");
+        const titleInput = clone.querySelector(".title-input");
+        const editorWrapper = clone.querySelector(".text-editor");
+        const editor = clone.querySelector(".prompt-editor");
+        const answerInput = clone.querySelector(".answer-input");
+        const modeRadios = clone.querySelectorAll('input[type="radio"]');
+        const sliderRow = clone.querySelector(".slider-row");
+        const slider = clone.querySelector(".font-slider");
+        const sizeDisplay = clone.querySelector(".font-size-display");
+        const clearBtn = clone.querySelector('[data-action="clear"]');
+        const slotNumber = index + 1;
+
+        label.textContent = `スロット ${slotNumber}`;
+        keyHint.textContent = `キー: ${slotNumber}`;
+
+        const setTitle = (value, silent = false) => {
+          state.slots[index].title = value;
+          if (!silent) touch();
+        };
+        const setPrompt = (value, silent = false) => {
+          state.slots[index].prompt = value;
+          editor.textContent = value;
+          editorWrapper.dataset.empty = value.trim() ? "false" : "true";
+          updateFontSize();
+          if (!silent) touch();
+        };
+        const setAnswer = (value, silent = false) => {
+          state.slots[index].answer = value;
+          if (!silent) touch();
+        };
+        const setFontMode = (mode, silent = false) => {
+          state.slots[index].fontMode = mode;
+          updateFontSize();
+          updateSliderState();
+          if (!silent) touch();
+        };
+        const setFontSize = (size, silent = false) => {
+          state.slots[index].fontSize = size;
+          slider.value = size;
+          sizeDisplay.textContent = `${size}px`;
+          updateFontSize();
+          if (!silent) touch();
+        };
+
+        titleInput.value = slotData.title || "";
+        editor.textContent = slotData.prompt || "";
+        answerInput.value = slotData.answer || "";
+        const modeValue = slotData.fontMode === "manual" ? "manual" : "auto";
+        const sizeValue = Number(slotData.fontSize) || 40;
+        modeRadios.forEach((radio) => {
+          radio.name = `font-mode-${slotNumber}`;
+          radio.checked = radio.value === modeValue;
+          radio.addEventListener("change", () => {
+            if (radio.checked) setFontMode(radio.value);
+          });
+        });
+        slider.value = sizeValue;
+        sizeDisplay.textContent = `${sizeValue}px`;
+        state.slots[index].fontMode = modeValue;
+        state.slots[index].fontSize = sizeValue;
+
+        const updateSliderState = () => {
+          const isManual = state.slots[index].fontMode === "manual";
+          slider.disabled = !isManual;
+          sliderRow.classList.toggle("disabled", !isManual);
+        };
+        const updateFontSize = () => {
+          const data = state.slots[index];
+          const fontSize = data.fontMode === "manual" ? data.fontSize : computeAutoFontSize(data.prompt || "");
+          editor.style.fontSize = `${fontSize}px`;
+        };
+        updateSliderState();
+        updateFontSize();
+        editorWrapper.dataset.empty = editor.textContent.trim() ? "false" : "true";
+
+        titleInput.addEventListener("input", (event) => setTitle(event.target.value));
+        editor.addEventListener("input", () => {
+          const text = editor.textContent.replace(/\s+\n/g, "\n").trimStart();
+          setPrompt(text);
+        });
+        answerInput.addEventListener("input", (event) => setAnswer(event.target.value));
+        slider.addEventListener("input", (event) => setFontSize(Number(event.target.value)));
+
+        clearBtn.addEventListener("click", () => {
+          titleInput.value = "";
+          editor.textContent = "";
+          answerInput.value = "";
+          state.slots[index] = defaultSlot();
+          editorWrapper.dataset.empty = "true";
+          touch();
+          showStatus(`スロット ${slotNumber} をクリアしました。`, "info");
+        });
+
+        return clone;
+      };
+
+      const renderSlots = () => {
+        grid.innerHTML = "";
+        for (let i = 0; i < SLOT_COUNT; i += 1) {
+          const slotData = { ...defaultSlot(), ...state.slots[i] };
+          state.slots[i] = slotData;
+          const node = state.format === "image" ? buildImageSlot(i, slotData) : buildTextSlot(i, slotData);
+          grid.appendChild(node);
+        }
+      };
+
+      const ensureMeta = () => {
+        if (!state.meta.title.trim()) {
+          showStatus("問題タイトルを入力してください。", "error");
+          metaTitleInput.focus();
+          return false;
+        }
+        return true;
+      };
+
+      const saveDeck = (mode) => {
+        if (!ensureMeta()) return;
+        try {
+          const payload = {
+            format: state.format,
+            meta: state.meta,
+            slots: state.slots,
+            updatedAt: new Date().toISOString(),
+            mode,
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          const label = mode === "published" ? "ゲーム用データ" : "下書き";
+          showStatus(`${label}を保存しました。`, "success");
+        } catch (error) {
+          showStatus("保存に失敗しました。", "error");
+        }
+      };
+
+      const loadDeck = () => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            renderSlots();
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          suppressDirty = true;
+          state.format = parsed.format === "text" ? "text" : "image";
+          state.meta = { ...defaultMeta(), ...(parsed.meta || {}) };
+          state.slots = Array.from({ length: SLOT_COUNT }, (_, index) => ({
+            ...defaultSlot(),
+            ...(parsed.slots?.[index] || {}),
+          }));
+          suppressDirty = false;
+          updateFormatButtons();
+          metaTitleInput.value = state.meta.title;
+          metaDescriptionInput.value = state.meta.description;
+          metaTimeInput.value = state.meta.timeLimit;
+          renderSlots();
+          showStatus("保存済みの問題を読み込みました。", "success");
+        } catch (error) {
+          suppressDirty = false;
+          renderSlots();
+          showStatus("保存データの読み込みに失敗しました。", "error");
+        }
+      };
+
+      saveDraftBtn.addEventListener("click", () => saveDeck("draft"));
+      registerBtn.addEventListener("click", () => saveDeck("published"));
+
+      updateFormatButtons();
+      renderSlots();
+      loadDeck();
+    </script>
+  </body>
+</html>
